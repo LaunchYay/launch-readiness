@@ -10,14 +10,12 @@ jobs:
   python:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         python: ['3.8', '3.14']
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with:
-          python-version: ${{ matrix.python }}
-      - run: python monitoring/test.py
+      - run: docker run --rm -v "$PWD:/w" -w /w python:${{ matrix.python }}-slim python monitoring/test.py
   nagios:
     name: In Nagios itself
     runs-on: ubuntu-latest
@@ -70,7 +68,7 @@ jobs:
           open('launch.conf', 'w').write(code)
           P
           sudo cp launch.conf /etc/icinga2/conf.d/ && sudo icinga2 daemon -C | tail -3
-          sudo icinga2 api setup >/dev/null && sudo systemctl restart icinga2
-          P=$(sudo grep -oP 'password = "\K[^"]+' /etc/icinga2/conf.d/api-users.conf)
-          for i in $(seq 30); do sleep 5; R=$(curl -sk -u "root:$P" 'https://localhost:5665/v1/objects/services/site!launch%20readiness?attrs=state&attrs=last_check_result'); echo "$R" | grep -q 'LAUNCH READINESS' && break; done
-          echo "$R" | python3 -c "import json,sys; a=json.load(sys.stdin)['results'][0]['attrs']; print(a['state'], a['last_check_result']['output'][:400], a['last_check_result']['performance_data']); assert a['state'] == 0"
+          sudo icinga2 feature enable statusdata >/dev/null && sudo systemctl restart icinga2
+          for i in $(seq 40); do sleep 5; R=$(sudo cat /var/cache/icinga2/status.dat 2>/dev/null | grep -A60 'service_description=launch readiness' | grep -E 'plugin_output=|current_state=|performance_data=' | head -4); echo "$R" | grep -q 'LAUNCH READINESS' && break; done
+          echo "$R" | cut -c1-400
+          echo "$R" | grep -q 'LAUNCH READINESS OK'
