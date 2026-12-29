@@ -1,8 +1,12 @@
 # launch-readiness
 
+[![NoLogin Verified](https://nologin.tools/badges/flat.svg)](https://nologin.tools/badge/launchyay-com-check "Verified by NoLoginTools.org")
+
 Looks at your home page the way a stranger, a chat app and a search engine get it. One Python file, no install, no account.
 
 On the day of a launch most people meet a product as a link: in a chat, a list, a search result. What they see there comes from a few lines in the page's head and from the HTML that the server sends, and you can't judge that by looking at the site in your own browser. Measure it, mend it, measure again.
+
+Rather not use a terminal? The same check runs in your browser at [launchyay.com/check](https://launchyay.com/check), also without an account.
 
 ## Use
 
