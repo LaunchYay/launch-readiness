@@ -11,9 +11,10 @@ Open the command palette and choose **Launch Readiness: Check a home page**. Giv
 ## What it looks at
 
 - the title and the description, and whether the title is still a template's
-- the share picture: does it open, and how large is it really
+- the share picture: does it open, and how large and how heavy is it really
 - `noindex`, in the page and in the headers
 - a canonical address that points to another host or a test address
+- whether `robots.txt` keeps Googlebot, Bingbot or OAI-SearchBot, the robot of ChatGPT's search, out of the page
 - how much text the server sends without scripts
 - the main heading, the phone view, the language, the icon
 - the site's own links that answer with an error, and links to nowhere
@@ -22,7 +23,7 @@ Open the command palette and choose **Launch Readiness: Check a home page**. Giv
 
 ## What it sends
 
-Only when you run the command: a request for the page you name, its share picture, its icon and up to 25 of its own links (the setting `launchReadiness.links` changes that number). The share picture can stand on another host, such as an image service; then that host is asked for it too, and so is any host a page or link sends on to. Nothing goes to us, and nothing is kept but the last address you typed, in your own editor.
+Only when you run the command: a request for the page you name, its share picture, its `robots.txt`, its icon and up to 25 of its own links (the setting `launchReadiness.links` changes that number). The share picture can stand on another host, such as an image service; then that host is asked for it too, and so is any host a page or link sends on to. Nothing goes to us, and nothing is kept but the last address you typed, in your own editor.
 
 ## For the agent in your editor
 

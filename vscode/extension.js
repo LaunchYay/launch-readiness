@@ -13,8 +13,8 @@ function report(r) {
   const of = (level) => r.results.filter((x) => x.level === level);
   const out = [`# ${plain(r.url)}`, ''];
   const mend = of('mend').length;
-  out.push(mend ? `**${mend} ${mend === 1 ? 'thing' : 'things'} to mend before a launch.**` : r.read ? '**Nothing to mend.**' : '', '');
-  for (const [level, title] of [['mend', 'To mend'], ['look', 'To look at yourself'], ['ok', 'Fine']]) {
+  out.push(mend ? `**${mend} ${mend === 1 ? 'thing' : 'things'} to mend before a launch.**` : r.read ? '**Nothing to mend.**' : "**That page couldn't be read from here. It says nothing about the page.**", '');
+  for (const [level, title] of [['unread', "Couldn't be read"], ['mend', 'To mend'], ['look', 'To look at yourself'], ['ok', 'Fine']]) {
     if (!of(level).length) continue;
     out.push(`## ${title}`, '');
     for (const x of of(level)) out.push(`- **${plain(x.check)}**: ${plain(x.found)}`);

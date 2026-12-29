@@ -2,7 +2,7 @@
   "name": "launch-readiness",
   "displayName": "Launch Readiness: check your home page",
   "description": "Looks at your home page the way a stranger, a chat app and a search engine get it: title, share picture, noindex, text without scripts, broken links. Works on localhost.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "publisher": "launchyay",
   "license": "MIT",
   "icon": "icon.png",
@@ -27,5 +27,5 @@
     },
     "mcpServerDefinitionProviders": [ { "id": "launchReadiness.launchyay", "label": "LaunchYay" } ]
   },
-  "scripts": { "test": "node --test test/check.test.js", "test:editor": "node test/run.js" }
+  "scripts": { "test": "node --test test/check.test.js && node test/same.js", "test:editor": "node test/run.js" }
 }

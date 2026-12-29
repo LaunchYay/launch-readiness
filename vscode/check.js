@@ -1,9 +1,18 @@
 // Looks at a home page the way a stranger, a chat app and a search engine get it.
-// It only reads (GET): the page, its share picture and its own links. The same rules as check_page.py.
+// It only reads (GET): the page, its share picture, its robots.txt and its own links. The same rules as check_page.py: test/same.js holds the two against each other.
 'use strict';
-const AGENT = 'Mozilla/5.0 (compatible; launch-readiness/1.0; +https://github.com/LaunchYay/launch-readiness)';
-const UNFINISHED = /lorem ipsum|your (?:company|product|tagline) here|john doe|jane doe|acme inc|\bTODO\b|\bFIXME\b/gi;
+const AGENT = 'Mozilla/5.0 (compatible; launch-readiness/1.1; +https://github.com/LaunchYay/launch-readiness)';
+const DEFAULT = /^(?:vite(?: app| \+ [\p{L}\p{N}_+ ]+)?|create next app|react app|home(?: ?page)?|untitled(?: document)?|document|index)$/iu;
+const VAGUE = /^home(?: ?page)?\s*[•·|:–—-]\s/i;
+const UNFINISHED = /[Ll][Oo][Rr][Ee][Mm] [Ii][Pp][Ss][Uu][Mm]|\bTODO\b|\bFIXME\b/g; // "todo" is Spanish for "all"
+const EXAMPLE = /your (?:company|product|tagline) here|john doe|jane doe|acme inc/gi;
+const WALL = /just a moment|attention required|checking your browser|security check|(are|re) (you )?(a )?human|not a robot|you a robot|robot check|client challenge|access denied|(request|page|you) (was |were |has been |have been )?(rejected|blocked|denied)|captcha|one moment|please wait|bot verification|human verification|ddos/i;
+const WALL_CODE = /_cf_chl_opt|_Incapsula_Resource|captcha-delivery\.com|px-captcha|sgcaptcha|awsWafCookieDomainList/;
+const SEARCH_ROBOTS = ['Googlebot', 'Bingbot', 'OAI-SearchBot'];
+const PICTURE_MOST = 5000000;
+const WHATSAPP = 600;
 
+/** Status 0: nobody can say, -1: there is no such place. fetch unpacks what comes packed. */
 async function get(url, limit = 3000000) {
   try {
     const r = await fetch(url, { headers: { 'User-Agent': AGENT, Accept: '*/*' }, signal: AbortSignal.timeout(15000) });
@@ -12,10 +21,47 @@ async function get(url, limit = 3000000) {
     if (r.body && r.ok) {
       for await (const part of r.body) { parts.push(part); size += part.length; if (size >= limit) break; }
     }
-    return { status: r.status, final: r.url || String(url), headers: r.headers, body: Buffer.concat(parts) };
+    return { status: r.status, final: r.url || String(url), headers: r.headers, body: Buffer.concat(parts).subarray(0, limit) };
   } catch (error) {
-    return { status: 0, final: String(url), headers: new Headers(), body: Buffer.alloc(0), why: String((error.cause && error.cause.message) || error.message) };
+    const cause = error.cause || error;
+    return { status: ['ENOTFOUND', 'EAI_AGAIN', 'ECONNREFUSED'].includes(cause.code) ? -1 : 0, final: String(url), headers: new Headers(), body: Buffer.alloc(0), why: String(cause.message || cause) };
   }
+}
+
+/** Whether an answer says that a page isn't there, or that its server fails. Any other error can be about who asks: a person may get it. */
+const broken = (status) => status === 404 || status === 410 || (status >= 500 && status < 600 && status !== 503);
+
+/** get, and once more when it failed: it may have been a moment. */
+async function sure(url, limit) {
+  const got = await get(url, limit);
+  return got.status < 0 || (got.status >= 500 && broken(got.status)) ? get(url, limit) : got;
+}
+
+/** Whether a robots.txt lets a robot open a path: its own group, or else the one for all. The longest rule wins, and of two as long the one that allows (RFC 9309). */
+function letsIn(robots, name, path) {
+  const mine = [], everybody = [];
+  let here = [], listing = false, named = false;
+  for (const line of robots.replace(/^\ufeff/, '').split(/\r\n|\r|\n/)) {
+    const [, k, v] = /^([^:]*):(.*)$/.exec(line.split('#')[0]) || [];
+    if (k === undefined) continue;
+    const key = k.trim().toLowerCase(), value = v.trim();
+    if (key === 'user-agent') {
+      const who = value.split('/')[0].toLowerCase();
+      if (!listing) here = [];
+      if (who === name.toLowerCase()) { here.push(mine); named = true; } else if (who === '*') here.push(everybody);
+      listing = true;
+    } else if (['allow', 'disallow', 'crawl-delay', 'content-signal'].includes(key)) {
+      listing = false;
+      if (value && /allow$/.test(key)) for (const group of here) group.push([key, value]);
+    }
+  }
+  let best = -1, allowed = true;
+  for (const [key, rule] of named ? mine : everybody) {
+    const end = rule.endsWith('$');
+    const how = new RegExp('^' + rule.replace(/\$+$/, '').split('*').map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*') + (end ? '$' : ''));
+    if (how.test(path) && (rule.length > best || (rule.length === best && key === 'allow'))) { best = rule.length; allowed = key === 'allow'; }
+  }
+  return allowed;
 }
 
 const ENTITY = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', middot: '·', ndash: '–', mdash: '—', copy: '©', rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', hellip: '…', euro: '€', pound: '£' };
@@ -45,7 +91,7 @@ function read(html) {
     else if (tag === 'meta') { const n = (a.property || a.name || '').toLowerCase(); if (n && !(n in p.meta)) p.meta[n] = (a.content || '').trim(); }
     else for (const r of (a.rel || '').toLowerCase().split(/\s+/)) if (r && !(r in p.rel)) p.rel[r] = a.href || '';
   }
-  p.text = plain(bare.replace(/<title\b[^>]*>[\s\S]*?<\/title>/i, ' ').replace(/<(?:"[^"]*"|'[^']*'|[^>"'])*>/g, ' ')).replace(/\s+/g, ' ').trim();
+  p.text = plain(bare.replace(/<title\b[^>]*>[\s\S]*?<\/title>/gi, ' ').replace(/<(?:"[^"]*"|'[^']*'|[^>"'])*>/g, ' ')).replace(/\s+/g, ' ').trim();
   return p;
 }
 
@@ -74,52 +120,72 @@ function size(b) {
   return undefined;
 }
 
-/** All findings for one page: { url, read, results: [{ level: mend | look | ok, check, found }] } */
+/** All findings for one page: { url, read, results: [{ level: mend | look | ok | unread, check, found }] } */
 async function look(address, most = 25) {
   const url = /^https?:\/\//i.test(address) ? address : (/^(localhost|127\.|\[::1\])/i.test(address) ? 'http://' : 'https://') + address;
   const results = [];
   const say = (level, check, found) => results.push({ level, check, found });
   const start = Date.now();
-  const page = await get(url);
-  if (page.status !== 200) {
-    say('mend', 'page opens', page.status ? `status ${page.status}` : `no answer (${page.why})`);
-    return { url, read: false, results };
+  const page = await sure(url);
+  const kind = (page.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+  if (broken(page.status)) {
+    say('mend', 'page opens', `it gives an error: status ${page.status}`);
+    return { url, read: true, results };
   }
+  const unread = (why) => { results.length = 0; say('unread', 'page opens', why); return { url, read: false, results }; };
+  if (page.status >= 400) return unread(`turned away, status ${page.status}`);
+  if (page.status < 1) return unread(`no answer: ${page.why}`);
+  if (page.status !== 200) return unread(`status ${page.status}`);
+  if (page.headers.get('cf-mitigated')) return unread('it wants to see a person first');
+  if (kind && kind !== 'text/html' && kind !== 'application/xhtml+xml') return unread(`it is ${kind} and no page`);
+  if (!page.body.toString('latin1').trim()) return unread('nothing came');
   const final = page.final;
   say('ok', 'page opens', `${final} in ${((Date.now() - start) / 1000).toFixed(1)} s, ${Math.floor(page.body.length / 1024)} KB of HTML`);
   let html;
   try { html = new TextDecoder((/charset=["']?([^\s;"']+)/i.exec(page.headers.get('content-type') || '') || [])[1] || 'utf-8').decode(page.body); } catch { html = page.body.toString('utf8'); }
   const p = read(html);
+  if ([...p.text].length < 1200 && (WALL.test(p.title) || WALL_CODE.test(html))) return unread('it wants to see a person first');
   const m = p.meta;
   const host = new URL(final).host;
   const local = /^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(host);
 
   // what a search engine and a chat app show
   if (!p.title) say('mend', 'title', 'none');
-  else if (/^(vite|create next app|react app|home|untitled|document|index)\b/i.test(p.title)) say('mend', 'title', `still a default: '${p.title}'`);
-  else say(p.title.length <= 65 ? 'ok' : 'look', 'title', `${p.title.length} characters: '${p.title}'`);
+  else if (DEFAULT.test(p.title)) say('mend', 'title', `still a default: '${p.title}'`);
+  else if (VAGUE.test(p.title)) say('look', 'title', `it begins with a word that says nothing: '${p.title}'`);
+  else say([...p.title].length <= 65 ? 'ok' : 'look', 'title', `${[...p.title].length} characters: '${p.title}'`);
   const d = m.description || '';
   if (!d) say('mend', 'description', 'no meta description');
-  else say(d.length >= 50 && d.length <= 170 ? 'ok' : 'look', 'description', `${d.length} characters: '${d}'`);
+  else say([...d].length >= 50 && [...d].length <= 170 ? 'ok' : 'look', 'description', `${[...d].length} characters: '${d}'`);
   const pic = m['og:image'] || m['og:image:url'] || m['twitter:image'];
   if (!pic) say('mend', 'share picture', 'no og:image, so a shared link shows no picture');
   else {
     if (!/^[a-z][a-z0-9+.-]*:/i.test(pic)) say('mend', 'share picture address', `og:image has to be a whole address, not '${pic}'`);
-    const r = await get(new URL(pic, final));
-    const wh = size(r.body);
-    if (r.status !== 200) say('mend', 'share picture', `${pic} answers ${r.status || 'nothing'}`);
-    else if (!wh) say('look', 'share picture', `${pic} opens, but isn't a PNG, JPEG, GIF or WebP that could be measured`);
+    const r = await sure(new URL(pic, final), PICTURE_MOST + 1);
+    const wh = size(r.body), kb = Math.floor(r.body.length / 1024);
+    if (r.status !== 200 && r.status >= 0 && !broken(r.status)) say('unread', 'share picture', `${pic} couldn't be opened from here${r.status ? `, status ${r.status}` : ''}`);
+    else if (r.status !== 200) say('mend', 'share picture', `${pic} answers ${r.status > 0 ? r.status : 'nothing'}`);
+    else if (r.body.length > PICTURE_MOST) say('look', 'share picture', `over ${PICTURE_MOST / 1000000} MB, which most places don't take`);
+    else if (!wh || !wh[0] || !wh[1]) say('look', 'share picture', `${pic} opens, but isn't a PNG, JPEG, GIF or WebP that could be measured`);
     else if (wh[0] < 600 || wh[0] / wh[1] < 1.7 || wh[0] / wh[1] > 2.1) say('look', 'share picture', `${wh[0]}x${wh[1]}; 1200x630 is shown large and uncut in most places`);
-    else say('ok', 'share picture', `${wh[0]}x${wh[1]}, ${Math.floor(r.body.length / 1024)} KB`);
+    else say('ok', 'share picture', `${wh[0]}x${wh[1]}, ${kb} KB`);
+    if (r.status === 200 && kb >= WHATSAPP && r.body.length <= PICTURE_MOST) say('look', 'weight of the share picture', `${kb} KB; WhatsApp asks for less than ${WHATSAPP} KB`);
     if (m['twitter:card'] !== 'summary_large_image') say('look', 'card on X', 'without twitter:card=summary_large_image the picture is shown small');
   }
 
   // can it be found
   const hidden = `${m.robots || ''} ${page.headers.get('x-robots-tag') || ''}`.toLowerCase().includes('noindex');
   say(hidden ? 'mend' : 'ok', 'open to search engines', hidden ? 'noindex is set' : 'no noindex');
+  const robots = await get(new URL('/robots.txt', final), 512000);
+  if ([200, 404, 410].includes(robots.status)) { // without one every robot may come
+    const { pathname, search } = new URL(final);
+    const shut = SEARCH_ROBOTS.filter((name) => robots.status === 200 && !letsIn(robots.body.toString('utf8'), name, pathname + search));
+    say(shut.length ? 'mend' : 'ok', 'robots.txt', shut.length ? `keeps out ${shut.join(', ')}` : `lets in ${SEARCH_ROBOTS.join(', ')}`);
+  }
   const canon = p.rel.canonical;
-  if (canon && !local && new URL(canon, final).host !== host) say('mend', 'canonical', `points to another host: ${canon}`);
-  else if (canon && /localhost|127\.0\.0\.1|\.vercel\.app|\.netlify\.app|\.pages\.dev/.test(canon)) say('mend', 'canonical', `points to a test address: ${canon}`);
+  const elsewhere = canon ? new URL(canon, final).host : host;
+  if (elsewhere !== host && /localhost|127\.0\.0\.1|\.vercel\.app|\.netlify\.app|\.pages\.dev/.test(elsewhere)) say('mend', 'canonical', `points to a test address: ${canon}`);
+  else if (elsewhere !== host && !local) say('mend', 'canonical', `points to another host: ${canon}`);
 
   // what a visitor meets
   const n = p.text ? p.text.split(' ').length : 0;
@@ -128,14 +194,16 @@ async function look(address, most = 25) {
   if (!('viewport' in m)) say('mend', 'phone', 'no viewport, so a phone shows the wide page made small');
   if (!p.lang) say('look', 'language', 'no lang on <html>');
   if (!('icon' in p.rel) && (await get(new URL('/favicon.ico', final), 1)).status !== 200) say('look', 'icon', 'no icon for the browser tab');
-  const left = [...new Set(p.text.match(UNFINISHED) || [])].sort();
-  if (left.length) say('mend', 'left over from a template', left.join(', '));
+  for (const [level, name, what] of [['mend', 'left over from a template', UNFINISHED], ['look', 'words from an example', EXAMPLE]]) {
+    const left = [...new Set(p.text.match(what) || [])].sort();
+    if (left.length) say(level, name, left.join(', '));
+  }
   const empty = p.links.filter((h) => h === '' || h === '#' || /^javascript:/i.test(h));
   if (empty.length) say('look', 'links to nowhere', `${empty.length} links have no address (fine if a script handles them)`);
   for (const [word, name] of [['pric', 'price'], ['privacy', 'privacy'], ['terms', 'terms']]) {
     if (!p.links.some((h) => h.toLowerCase().includes(word)) && !(word === 'pric' && /\bfree\b|[$€£]\s?\d/i.test(p.text))) say('look', name, `no link with '${word}' in it`);
   }
-  if (!p.links.some((h) => h.startsWith('mailto:') || /contact|support|help/i.test(h))) say('look', 'a way to reach you', 'no mail address, contact or support link');
+  if (!p.links.some((h) => h.startsWith('mailto:') || /contact|support|help|\/cdn-cgi\/l\/email-protection/i.test(h))) say('look', 'a way to reach you', 'no mail address, contact or support link');
 
   // own links that lead to an error
   const own = [];
@@ -146,12 +214,14 @@ async function look(address, most = 25) {
     if (/^https?:$/.test(u.protocol) && u.host === host && !own.includes(u.href) && u.href !== final && !/log-?out|sign-?out|delete|unsubscribe|\/cdn-cgi\//i.test(u.href)) own.push(u.href);
   }
   const bad = [];
+  let opened = 0;
   for (const u of own.slice(0, most)) {
-    const s = (await get(u, 1)).status;
-    if (s === 0 || (s >= 400 && ![401, 403, 429].includes(s))) bad.push(`${u} (${s || 'no answer'})`);
+    const { status } = await sure(u, 1);
+    if (status !== 0) opened++;
+    if (status < 0 || broken(status)) bad.push(`${u} (${status > 0 ? status : 'no answer'})`);
   }
-  say(bad.length ? 'mend' : 'ok', 'own links', bad.length ? bad.join(', ') : `${Math.min(own.length, most)} of ${own.length} opened, none broken`);
+  say(bad.length ? 'mend' : 'ok', 'own links', bad.length ? bad.join(', ') : `${opened} of ${own.length} opened, none broken`);
   return { url: final, read: true, results };
 }
 
-module.exports = { look, read, size };
+module.exports = { look, read, size, letsIn };
