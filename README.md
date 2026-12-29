@@ -27,11 +27,11 @@ It works on a local server too, such as `http://localhost:3000`, before anything
 - the share picture: does it open, and how large and how heavy is it really
 - `robots.txt`: does it keep Googlebot, Bingbot or OAI-SearchBot, the robot of ChatGPT's search, out of the page
 - `noindex`, in the page and in the headers
-- a canonical address that points to another host or a test address
+- a canonical address that points to another site or a test address (with `www` or without is the same site)
 - how much text the server sends without scripts
 - the main heading, the phone view, the language, the icon
 - the site's own links that answer with an error, and links to nowhere
-- words left from a template
+- words that may be left from a template
 - whether a visitor finds a price, the terms, the privacy page and a way to reach you
 
 It only reads, and sends nothing but the requests for your page, its picture, its `robots.txt`, its icon and its own links. It needs Python 3.8 or newer and nothing else.
