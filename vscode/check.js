@@ -95,6 +95,9 @@ function read(html) {
   return p;
 }
 
+/** The site of an address, to compare it: with www or without it is the same one. */
+const site = (address) => new URL(address).host.replace(/^www\./, '');
+
 /** Width and height of a PNG, GIF, JPEG or WebP, or undefined. */
 function size(b) {
   try {
@@ -165,12 +168,12 @@ async function look(address, most = 25) {
     const wh = size(r.body), kb = Math.floor(r.body.length / 1024);
     if (r.status !== 200 && r.status >= 0 && !broken(r.status)) say('unread', 'share picture', `${pic} couldn't be opened from here${r.status ? `, status ${r.status}` : ''}`);
     else if (r.status !== 200) say('mend', 'share picture', `${pic} answers ${r.status > 0 ? r.status : 'nothing'}`);
-    else if (r.body.length > PICTURE_MOST) say('look', 'share picture', `over ${PICTURE_MOST / 1000000} MB, which most places don't take`);
+    else if (r.body.length > PICTURE_MOST) say('look', 'share picture', `over ${PICTURE_MOST / 1000000} MB, which some places don't take`);
     else if (!wh || !wh[0] || !wh[1]) say('look', 'share picture', `${pic} opens, but isn't a PNG, JPEG, GIF or WebP that could be measured`);
     else if (wh[0] < 600 || wh[0] / wh[1] < 1.7 || wh[0] / wh[1] > 2.1) say('look', 'share picture', `${wh[0]}x${wh[1]}; 1200x630 is shown large and uncut in most places`);
     else say('ok', 'share picture', `${wh[0]}x${wh[1]}, ${kb} KB`);
     if (r.status === 200 && kb >= WHATSAPP && r.body.length <= PICTURE_MOST) say('look', 'weight of the share picture', `${kb} KB; WhatsApp asks for less than ${WHATSAPP} KB`);
-    if (m['twitter:card'] !== 'summary_large_image') say('look', 'card on X', 'without twitter:card=summary_large_image the picture is shown small');
+    if (m['twitter:card'] !== 'summary_large_image') say('look', 'card on X', 'without twitter:card=summary_large_image the picture may be shown small');
   }
 
   // can it be found
@@ -183,9 +186,9 @@ async function look(address, most = 25) {
     say(shut.length ? 'mend' : 'ok', 'robots.txt', shut.length ? `keeps out ${shut.join(', ')}` : `lets in ${SEARCH_ROBOTS.join(', ')}`);
   }
   const canon = p.rel.canonical;
-  const elsewhere = canon ? new URL(canon, final).host : host;
-  if (elsewhere !== host && /localhost|127\.0\.0\.1|\.vercel\.app|\.netlify\.app|\.pages\.dev/.test(elsewhere)) say('mend', 'canonical', `points to a test address: ${canon}`);
-  else if (elsewhere !== host && !local) say('mend', 'canonical', `points to another host: ${canon}`);
+  const elsewhere = site(new URL(canon || final, final));
+  if (elsewhere !== site(final) && /localhost|127\.0\.0\.1|\.vercel\.app|\.netlify\.app|\.pages\.dev/.test(elsewhere)) say('mend', 'canonical', `points to a test address: ${canon}`);
+  else if (elsewhere !== site(final) && !local) say('mend', 'canonical', `points to another host: ${canon}`);
 
   // what a visitor meets
   const n = p.text ? p.text.split(' ').length : 0;
@@ -194,9 +197,9 @@ async function look(address, most = 25) {
   if (!('viewport' in m)) say('mend', 'phone', 'no viewport, so a phone shows the wide page made small');
   if (!p.lang) say('look', 'language', 'no lang on <html>');
   if (!('icon' in p.rel) && (await get(new URL('/favicon.ico', final), 1)).status !== 200) say('look', 'icon', 'no icon for the browser tab');
-  for (const [level, name, what] of [['mend', 'left over from a template', UNFINISHED], ['look', 'words from an example', EXAMPLE]]) {
+  for (const [name, what] of [['left over from a template', UNFINISHED], ['words from an example', EXAMPLE]]) { // a page can also write about them
     const left = [...new Set(p.text.match(what) || [])].sort();
-    if (left.length) say(level, name, left.join(', '));
+    if (left.length) say('look', name, left.join(', '));
   }
   const empty = p.links.filter((h) => h === '' || h === '#' || /^javascript:/i.test(h));
   if (empty.length) say('look', 'links to nowhere', `${empty.length} links have no address (fine if a script handles them)`);

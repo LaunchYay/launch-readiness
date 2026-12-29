@@ -1,5 +1,9 @@
 # Changes
 
+## 1.1.1
+- A canonical address with `www` where the page has none, or the other way round, is the same site and no fault. So is one in capitals.
+- "Lorem ipsum", TODO and FIXME are worth a look and no longer something to mend: a page can also write about them.
+
 ## 1.1.0
 - Looks whether robots.txt keeps Google, Bing or ChatGPT's search out of the page, and whether the share picture is too heavy for WhatsApp.
 - A page that turns the check away, or doesn't answer, is "couldn't be read" and no longer something to mend.

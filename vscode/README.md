@@ -13,12 +13,12 @@ Open the command palette and choose **Launch Readiness: Check a home page**. Giv
 - the title and the description, and whether the title is still a template's
 - the share picture: does it open, and how large and how heavy is it really
 - `noindex`, in the page and in the headers
-- a canonical address that points to another host or a test address
+- a canonical address that points to another site or a test address (with `www` or without is the same site)
 - whether `robots.txt` keeps Googlebot, Bingbot or OAI-SearchBot, the robot of ChatGPT's search, out of the page
 - how much text the server sends without scripts
 - the main heading, the phone view, the language, the icon
 - the site's own links that answer with an error, and links to nowhere
-- words left from a template
+- words that may be left from a template
 - whether a visitor finds a price, the terms, the privacy page and a way to reach you
 
 ## What it sends
