@@ -2,7 +2,7 @@
   "name": "launch-readiness",
   "displayName": "Launch Readiness: check your home page",
   "description": "Looks at your home page the way a stranger, a chat app and a search engine get it: title, share picture, noindex, text without scripts, broken links. Works on localhost.",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "publisher": "launchyay",
   "license": "MIT",
   "icon": "icon.png",

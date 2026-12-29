@@ -1,5 +1,8 @@
 # Changes
 
+## 1.1.2
+- LaunchYay's new icon. The check is the same.
+
 ## 1.1.1
 - A canonical address with `www` where the page has none, or the other way round, is the same site and no fault. So is one in capitals.
 - "Lorem ipsum", TODO and FIXME are worth a look and no longer something to mend: a page can also write about them.
