@@ -15,7 +15,7 @@ It works on a local server too, such as `http://localhost:3000`, before anything
 
 ![The check on a page that isn't ready: seven things to mend, six to look at](demo/check.png)
 
-`MEND` hurts a launch, `LOOK` needs your judgment, `OK` is fine.
+`MEND` hurts a launch, `LOOK` needs your judgment, `OK` is fine. `COULDN'T READ` says nothing about the page: a site can turn programs away and still open for people.
 
 - `--json` gives the same as data.
 - `--links 60` opens more of the site's own links. Without it 25 are opened.
@@ -24,7 +24,8 @@ It works on a local server too, such as `http://localhost:3000`, before anything
 ## What it looks at
 
 - the title and the description, and whether the title is still a template's
-- the share picture: does it open, and how large is it really
+- the share picture: does it open, and how large and how heavy is it really
+- `robots.txt`: does it keep Googlebot, Bingbot or OAI-SearchBot, the robot of ChatGPT's search, out of the page
 - `noindex`, in the page and in the headers
 - a canonical address that points to another host or a test address
 - how much text the server sends without scripts
@@ -33,7 +34,11 @@ It works on a local server too, such as `http://localhost:3000`, before anything
 - words left from a template
 - whether a visitor finds a price, the terms, the privacy page and a way to reach you
 
-It only reads, and sends nothing but the requests for your page, its picture and its own links. It needs Python 3.8 or newer and nothing else.
+It only reads, and sends nothing but the requests for your page, its picture, its `robots.txt`, its icon and its own links. It needs Python 3.8 or newer and nothing else.
+
+## One set of rules
+
+`check_page.py` has the rules. The extension in `vscode/` is the same check in JavaScript. `python3 test/same.py` holds the script against what it said of some ninety made-up pages, and `node vscode/test/same.js` holds the extension against the script. Changed a rule on purpose? Change both, and write the new answers with `python3 test/same.py --write`.
 
 ## In a coding agent
 
