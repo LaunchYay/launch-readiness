@@ -1,0 +1,31 @@
+{
+  "name": "launch-readiness",
+  "displayName": "Launch Readiness: check your home page",
+  "description": "Looks at your home page the way a stranger, a chat app and a search engine get it: title, share picture, noindex, text without scripts, broken links. Works on localhost.",
+  "version": "1.0.0",
+  "publisher": "launchyay",
+  "license": "MIT",
+  "icon": "icon.png",
+  "homepage": "https://launchyay.com",
+  "repository": { "type": "git", "url": "https://github.com/LaunchYay/launch-readiness.git", "directory": "vscode" },
+  "bugs": { "url": "https://github.com/LaunchYay/launch-readiness/issues" },
+  "engines": { "vscode": "^1.90.0" },
+  "categories": ["Linters", "Testing", "Other"],
+  "keywords": ["launch", "seo", "open graph", "og image", "localhost"],
+  "main": "./extension.js",
+  "activationEvents": [],
+  "capabilities": { "untrustedWorkspaces": { "supported": true }, "virtualWorkspaces": true },
+  "contributes": {
+    "commands": [
+      { "command": "launchReadiness.check", "title": "Check a home page", "category": "Launch Readiness" }
+    ],
+    "configuration": {
+      "title": "Launch Readiness",
+      "properties": {
+        "launchReadiness.links": { "type": "integer", "default": 25, "minimum": 0, "maximum": 200, "description": "How many of the site's own links are opened to see whether they work." }
+      }
+    },
+    "mcpServerDefinitionProviders": [ { "id": "launchReadiness.launchyay", "label": "LaunchYay" } ]
+  },
+  "scripts": { "test": "node --test test/check.test.js", "test:editor": "node test/run.js" }
+}
