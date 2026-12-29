@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
-const { look, read, size } = require('../check');
+const { look, read, size, letsIn } = require('../check');
 
 const serve = (routes) => new Promise((done) => {
   const s = http.createServer((q, a) => { const r = routes[q.url]; a.writeHead(r ? r[0] : 404, (r && r[2]) || {}); a.end(r ? r[1] : ''); }).listen(0, '127.0.0.1', () => done(s));
@@ -32,7 +32,12 @@ test('a page that is ready', async () => {
 test('no answer', async () => {
   const r = await look('http://127.0.0.1:1');
   assert.equal(r.read, false);
-  assert.equal(r.results[0].level, 'mend');
+  assert.equal(r.results[0].level, 'unread');
+});
+test('robots.txt', () => {
+  const txt = 'User-agent: *\nDisallow: /\n\nUser-agent: Googlebot\nUser-agent: bingbot/2.0\nDisallow: /a\nAllow: /$';
+  assert.deepEqual(['Googlebot', 'Bingbot', 'OAI-SearchBot'].map((n) => letsIn(txt, n, '/')), [true, true, false]);
+  assert.equal(letsIn('', 'Googlebot', '/'), true);
 });
 test('sizes and tags', () => {
   assert.equal(size(Buffer.from('nothing')), undefined);
