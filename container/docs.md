@@ -6,7 +6,7 @@ tags: [website, seo, deploy, check, open graph, broken links]
 icon: https://raw.githubusercontent.com/LaunchYay/launch-readiness/main/vscode/icon.png
 containerImage: ghcr.io/launchyay/launch-readiness
 containerImageUrl: https://github.com/LaunchYay/launch-readiness/pkgs/container/launch-readiness
-url: https://github.com/LaunchYay/launch-readiness
+url: https://launchyay.com
 ---
 
 Looks at a page the way a stranger, a chat app and a search engine get it, right after you deployed it. The step fails when there is something to mend, such as:
