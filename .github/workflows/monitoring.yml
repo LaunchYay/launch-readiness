@@ -58,6 +58,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: |
+          chmod +x monitoring/check_launch_readiness.py
           python3 - <<'P'
           import re
           t = open('monitoring/README.md').read()
@@ -74,3 +75,26 @@ jobs:
           echo "$R" | cut -c1-600
           docker logs ic 2>&1 | tail -5
           echo "$R" | grep -q 'LAUNCH READINESS OK'
+  checkmk:
+    name: In Checkmk itself
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['check-mk-raw:2.3.0-latest', 'check-mk-raw:2.4.0-latest', 'check-mk-community:2.5.0-latest']
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          mkdir -p out site && chmod 777 out
+          echo '<!doctype html><title>Vite App</title><meta name="robots" content="noindex">' > site/index.html
+          docker run -d --name cmk --ulimit nofile=1024 -e CMK_SITE_ID=cmk -e CMK_PASSWORD=try-it-once-1 -v "$PWD:/w:ro" -v "$PWD/out:/out" checkmk/${{ matrix.image }}
+          for i in $(seq 40); do sleep 5; docker exec cmk omd status -b cmk 2>/dev/null | grep -q '^OVERALL 0' && break; done
+          docker exec -d -w /w/site cmk python3 -m http.server 8123
+          docker exec -u cmk cmk bash -lc 'bash /w/monitoring/checkmk/pack.sh /w /out'
+          docker exec cmk omd restart cmk apache >/dev/null
+          docker exec -u cmk cmk bash -lc 'python3 /w/monitoring/checkmk/try.py cmk try-it-once-1'
+      - uses: actions/upload-artifact@v5
+        if: matrix.image == 'check-mk-raw:2.3.0-latest'
+        with:
+          name: mkp
+          path: out/*.mkp
