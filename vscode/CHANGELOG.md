@@ -1,5 +1,8 @@
 # Changes
 
+## 1.1.3
+- "No icon for the browser tab" is said only when `/favicon.ico` isn't there (404 or 410). When a server turns the check away, is slow or fails for a moment, it says that the icon couldn't be opened from here, and counts it nowhere.
+
 ## 1.1.2
 - LaunchYay's new icon. The check is the same.
 

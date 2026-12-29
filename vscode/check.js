@@ -196,7 +196,11 @@ async function look(address, most = 25) {
   say(p.h1 === 1 ? 'ok' : 'look', 'main heading', `${p.h1} h1`);
   if (!('viewport' in m)) say('mend', 'phone', 'no viewport, so a phone shows the wide page made small');
   if (!p.lang) say('look', 'language', 'no lang on <html>');
-  if (!('icon' in p.rel) && (await get(new URL('/favicon.ico', final), 1)).status !== 200) say('look', 'icon', 'no icon for the browser tab');
+  if (!('icon' in p.rel)) {
+    const s = (await get(new URL('/favicon.ico', final), 1)).status;
+    if ([404, 410].includes(s)) say('look', 'icon', 'no icon for the browser tab');
+    else if (s !== 200) say('unread', 'icon', `/favicon.ico couldn't be opened from here${s > 0 ? `, status ${s}` : ''}`);
+  }
   for (const [name, what] of [['left over from a template', UNFINISHED], ['words from an example', EXAMPLE]]) { // a page can also write about them
     const left = [...new Set(p.text.match(what) || [])].sort();
     if (left.length) say('look', name, left.join(', '));
