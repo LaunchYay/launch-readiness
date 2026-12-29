@@ -1,0 +1,10 @@
+{
+  "title": "Launch readiness of a web page",
+  "name": "launch_readiness",
+  "version": "1.0.0",
+  "version.min_required": "2.3.0",
+  "version.usable_until": null,
+  "author": "LaunchYay",
+  "download_url": "https://launchyay.com/check",
+  "description": "# Launch readiness of a web page\n\nTells you when a public web page stops being ready for visitors and search engines. A page can be fine for months and then lose something in a release: a `noindex` comes along from the test server, `robots.txt` shuts Google out, the share picture is gone, a page it links to gives an error. A check of the HTTP status stays green through all of that.\n\n- **CRIT**: the page is gone, or search engines are kept out\n- **WARN**: something to mend, such as no title or share picture, a canonical that points to a test address, a broken own link, or hardly any text without scripts\n- **UNKNOWN**: the page couldn't be read from the monitoring server\n\nThe details of the service list every point. Which points are critical and which are left out you choose in the rule.\n\n## Use it\n\nThe rule is **Launch readiness of a web page** (find it with the search in Setup). Give it the address of the page. Each run opens the page, its share picture, `robots.txt` and up to ten of its links, so set the normal check interval of these services to an hour.\n\nIt only reads, needs nothing but what Checkmk brings, and tells nobody what it finds.\n\nThe same check for one page, by hand: https://launchyay.com/check . Source and tests: https://github.com/LaunchYay/launch-readiness/tree/main/monitoring\n\n**An AI agent wrote this package** and tried it in Checkmk 2.3, 2.4 and 2.5 themselves, with a page that is ready and one with a noindex."
+}
