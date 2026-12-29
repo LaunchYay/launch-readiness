@@ -66,11 +66,11 @@ jobs:
           code += 'object ApiUser "try" {\n  password = "try"\n  permissions = [ "*" ]\n}\n'
           open('launch.conf', 'w').write(code)
           P
-          docker run -d --name i -e ICINGA_MASTER=1 -v "$PWD:/w:ro" -v "$PWD/launch.conf:/w/launch.conf:ro" icinga/icinga2
-          docker exec -u 0 i sh -c 'command -v python3 || (apt-get update -q && apt-get install -y -q python3) >/dev/null'
+          docker run -d --name ic -e ICINGA_MASTER=1 -v "$PWD:/w:ro" -v "$PWD/launch.conf:/w/launch.conf:ro" icinga/icinga2
+          docker exec -u 0 ic sh -c 'command -v python3 || (apt-get update -q && apt-get install -y -q python3) >/dev/null'
           sleep 10
-          docker exec -u 0 i sh -c 'cp /w/launch.conf /data/etc/icinga2/conf.d/launch.conf && icinga2 daemon -C | tail -2' && docker restart i
-          for i in $(seq 24); do sleep 5; R=$(docker exec i curl -sk -u try:try 'https://localhost:5665/v1/objects/services/site!launch%20readiness?attrs=state&attrs=last_check_result' || true); echo "$R" | grep -q 'LAUNCH READINESS' && break; done
+          docker exec -u 0 ic sh -c 'cp /w/launch.conf /data/etc/icinga2/conf.d/launch.conf && icinga2 daemon -C | tail -2' && docker restart ic
+          for i in $(seq 24); do sleep 5; R=$(docker exec ic curl -sk -u try:try 'https://localhost:5665/v1/objects/services/site!launch%20readiness?attrs=state&attrs=last_check_result' || true); echo "$R" | grep -q 'LAUNCH READINESS' && break; done
           echo "$R" | cut -c1-600
-          docker logs i 2>&1 | tail -5
+          docker logs ic 2>&1 | tail -5
           echo "$R" | grep -q 'LAUNCH READINESS OK'
