@@ -9,6 +9,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - name: The script and the extension say the same of each made-up page
+        run: docker run --rm -v "$PWD:/w" python:3.8-slim python /w/test/same.py && node vscode/test/same.js
       - name: On Python 3.8, a page that is ready
         run: docker run --rm -v "$PWD:/w" python:3.8-slim python /w/check_page.py https://launchyay.com
       - name: A page that isn't
