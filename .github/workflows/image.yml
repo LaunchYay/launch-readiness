@@ -10,7 +10,7 @@ permissions:
   contents: read
   packages: write
 env:
-  V: 1.1.0
+  V: 1.1.1
   IMAGE: ghcr.io/launchyay/launch-readiness
 jobs:
   push:
