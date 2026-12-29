@@ -35,10 +35,6 @@ It works on a local server too, such as `http://localhost:3000`, before anything
 
 It only reads, and sends nothing but the requests for your page, its picture and its own links. It needs Python 3.8 or newer and nothing else.
 
-## What it finds on fresh products
-
-We ran it on 386 home pages that were posted on Show HN in November 2026. 81 had no share picture, and 55 sent fewer than 40 words without scripts. The counts and how they were made: [study/2026-12](study/2026-12).
-
 ## In a coding agent
 
 The same script comes as a skill that finds the line in your code behind each finding and mends it after your yes: [launchyay-mcp](https://github.com/LaunchYay/launchyay-mcp).
