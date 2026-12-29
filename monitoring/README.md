@@ -79,6 +79,6 @@ apply Service "launch readiness" {
 
 ## Checkmk
 
-Put both files in `~/local/lib/nagios/plugins/` of your site and use the rule **Integrate Nagios plugins** with the command line `check_launch_readiness.py -u https://example.com`.
+Take `launch_readiness-1.0.0.mkp` from the [releases](https://github.com/LaunchYay/launch-readiness/releases) and upload it under Setup, Extension packages. It brings a rule, **Launch readiness of a web page**. For Checkmk 2.3, 2.4 and 2.5. The package is there under GPL v2, as Checkmk asks; the files here are MIT.
 
-It only reads, and tells nobody what it finds. Tried in Nagios 4 and Icinga 2 themselves: [monitoring.yml](../.github/workflows/monitoring.yml). To look at a page once, by hand: [launchyay.com/check](https://launchyay.com/check).
+It only reads, and tells nobody what it finds. Tried in Nagios 4, Icinga 2 and three versions of Checkmk themselves: [monitoring.yml](../.github/workflows/monitoring.yml). To look at a page once, by hand: [launchyay.com/check](https://launchyay.com/check).
