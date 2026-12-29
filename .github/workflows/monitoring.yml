@@ -91,6 +91,7 @@ jobs:
           for i in $(seq 40); do sleep 5; docker exec cmk omd status -b cmk 2>/dev/null | grep -q '^OVERALL 0' && break; done
           docker exec -d -w /w/site cmk python3 -m http.server 8123
           docker exec -u cmk cmk bash -lc 'bash /w/monitoring/checkmk/pack.sh /w /out'
+          docker exec cmk sh -c 'chmod 644 /out/*.mkp'
           docker exec cmk omd restart cmk apache >/dev/null
           docker exec -u cmk cmk bash -lc 'python3 /w/monitoring/checkmk/try.py cmk try-it-once-1'
       - uses: actions/upload-artifact@v5
