@@ -11,24 +11,9 @@ curl -O https://raw.githubusercontent.com/LaunchYay/launch-readiness/main/check_
 python3 check_page.py https://example.com
 ```
 
-It works on a local server too, such as `http://localhost:3000`, before anything is published. An answer looks like this:
+It works on a local server too, such as `http://localhost:3000`, before anything is published.
 
-```
-MEND  title: still a default: 'Vite App'
-MEND  description: no meta description
-MEND  share picture: no og:image, so a shared link shows no picture
-MEND  open to search engines: noindex is set
-MEND  text without scripts: 1 words in the HTML that the server sends: if a script draws the rest, many readers never see it
-MEND  phone: no viewport, so a phone shows the wide page made small
-MEND  own links: http://localhost:3000/gone (404)
-LOOK  main heading: 0 h1
-LOOK  icon: no icon for the browser tab
-LOOK  price: no link with 'pric' in it
-LOOK  privacy: no link with 'privacy' in it
-LOOK  terms: no link with 'terms' in it
-LOOK  a way to reach you: no mail address, contact or support link
-OK    page opens: http://localhost:3000 in 0.0 s, 0 KB of HTML
-```
+![The check on a page that isn't ready: seven things to mend, six to look at](demo/check.png)
 
 `MEND` hurts a launch, `LOOK` needs your judgment, `OK` is fine.
 
