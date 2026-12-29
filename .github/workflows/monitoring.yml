@@ -1,0 +1,76 @@
+name: monitoring
+on:
+  push:
+    branches: [main]
+    paths: ['monitoring/**', 'check_page.py', '.github/workflows/monitoring.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ['3.8', '3.14']
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python monitoring/test.py
+  nagios:
+    name: In Nagios itself
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          sudo apt-get update -q >/dev/null && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q nagios4-core monitoring-plugins-basic >/dev/null
+          sudo install -m 755 check_page.py monitoring/check_launch_readiness.py /usr/lib/nagios/plugins/
+          mkdir -p /tmp/site && echo '<!doctype html><title>Vite App</title><meta name="robots" content="noindex">' > /tmp/site/index.html
+          (cd /tmp/site && python3 -m http.server 8123 >/dev/null 2>&1 &)
+          sudo tee /etc/nagios4/conf.d/launch.cfg >/dev/null <<'N'
+          define command {
+              command_name  check_launch_readiness
+              command_line  $USER1$/check_launch_readiness.py -u $ARG1$
+          }
+          define service {
+              use                  generic-service
+              host_name            localhost
+              service_description  Ready
+              check_command        check_launch_readiness!https://launchyay.com
+              check_interval       60
+          }
+          define service {
+              use                  generic-service
+              host_name            localhost
+              service_description  Not ready
+              check_command        check_launch_readiness!http://localhost:8123
+              check_interval       60
+          }
+          N
+          sudo nagios4 -v /etc/nagios4/nagios.cfg | tail -4
+          sudo systemctl restart nagios4
+          for i in $(seq 30); do sleep 10; F=$(sudo grep -h -A60 -E 'service_description=(Ready|Not ready)' /var/lib/nagios4/status.dat | grep -E 'service_description=|plugin_output=|current_state=|performance_data='); [ "$(echo "$F" | grep -c 'plugin_output=LAUNCH')" -ge 2 ] && break; done
+          echo "$F"
+          echo "$F" | grep -q 'plugin_output=LAUNCH READINESS OK'
+          echo "$F" | grep -q 'plugin_output=LAUNCH READINESS CRITICAL'
+  icinga:
+    name: In Icinga itself
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          sudo apt-get update -q >/dev/null && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q icinga2 monitoring-plugins-basic >/dev/null
+          sudo install -m 755 check_page.py monitoring/check_launch_readiness.py /usr/lib/nagios/plugins/
+          python3 - <<'P'
+          import re
+          t = open('monitoring/README.md').read()
+          code = re.search(r'## Icinga\n\n```\n(.*?)```', t, re.S).group(1)
+          code += '\nobject Host "site" {\n  check_command = "dummy"\n  vars.launch_url = "https://launchyay.com"\n  vars.launch_links = 5\n}\n'
+          open('launch.conf', 'w').write(code)
+          P
+          sudo cp launch.conf /etc/icinga2/conf.d/ && sudo icinga2 daemon -C | tail -3
+          sudo icinga2 api setup >/dev/null && sudo systemctl restart icinga2
+          P=$(sudo grep -oP 'password = "\K[^"]+' /etc/icinga2/conf.d/api-users.conf)
+          for i in $(seq 30); do sleep 5; R=$(curl -sk -u "root:$P" 'https://localhost:5665/v1/objects/services/site!launch%20readiness?attrs=state&attrs=last_check_result'); echo "$R" | grep -q 'LAUNCH READINESS' && break; done
+          echo "$R" | python3 -c "import json,sys; a=json.load(sys.stdin)['results'][0]['attrs']; print(a['state'], a['last_check_result']['output'][:400], a['last_check_result']['performance_data']); assert a['state'] == 0"
