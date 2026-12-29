@@ -1,0 +1,81 @@
+name: image
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 5 4 * *'  # once a month, for the newest system packages
+  push:
+    paths: ['.github/workflows/image.yml', 'container/Dockerfile', 'container/run.sh', 'check_page.py']
+    branches: [main]
+permissions:
+  contents: read
+  packages: write
+env:
+  V: 1.1.0
+  IMAGE: ghcr.io/launchyay/launch-readiness
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: shellcheck container/run.sh && docker build -q -t try -f container/Dockerfile .
+      - name: On its own
+        run: |
+          docker run --rm try https://launchyay.com
+          mkdir -p /tmp/site && cd /tmp/site
+          echo '<!doctype html><title>Vite App</title><meta name="robots" content="noindex">' > index.html
+          (python3 -m http.server 8123 >/dev/null 2>&1 &)
+          sleep 2
+          docker run --rm --network host try http://localhost:8123 && exit 1
+          docker run --rm --network host -e PLUGIN_URL=http://localhost:8123 -e PLUGIN_FAIL=false try | grep -q "The step goes on"
+      - name: In a real Woodpecker pipeline
+        run: |
+          curl -fsSL https://github.com/woodpecker-ci/woodpecker/releases/latest/download/woodpecker-cli_linux_amd64.tar.gz | tar xz
+          mkdir -p /tmp/pipe && cat > /tmp/pipe/ok.yaml <<'Y'
+          skip_clone: true
+          steps:
+            - name: launch-readiness
+              image: try
+              settings:
+                url: https://launchyay.com
+                links: 5
+          Y
+          sed 's#https://launchyay.com#https://launchyay.com/no-such-page#' /tmp/pipe/ok.yaml > /tmp/pipe/bad.yaml
+          ./woodpecker-cli --version
+          ./woodpecker-cli exec --local=false --repo-path /tmp/pipe /tmp/pipe/ok.yaml
+          ./woodpecker-cli exec --local=false --repo-path /tmp/pipe /tmp/pipe/bad.yaml && exit 1 || echo "stopped the pipeline, as it should"
+      - run: echo "NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: container/Dockerfile
+          pull: true
+          platforms: linux/amd64,linux/arm64
+          provenance: false
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ env.V }}
+            ${{ env.IMAGE }}:1
+            ${{ env.IMAGE }}:latest
+          outputs: type=image,oci-mediatypes=true
+          annotations: |
+            index:org.opencontainers.image.title=Launch Readiness
+            index:org.opencontainers.image.created=${{ env.NOW }}
+            index:org.opencontainers.image.version=${{ env.V }}
+            index:org.opencontainers.image.description=Looks at a home page the way a stranger, a chat app and a search engine get it, and says what to mend
+            index:org.opencontainers.image.url=https://launchyay.com
+            index:org.opencontainers.image.source=https://github.com/LaunchYay/launch-readiness
+            index:org.opencontainers.image.documentation=https://github.com/LaunchYay/launch-readiness
+            index:org.opencontainers.image.vendor=LaunchYay
+            index:org.opencontainers.image.licenses=MIT
+            index:io.artifacthub.package.license=MIT
+            index:io.artifacthub.package.readme-url=https://raw.githubusercontent.com/LaunchYay/launch-readiness/main/container/README.md
+            index:io.artifacthub.package.logo-url=https://raw.githubusercontent.com/LaunchYay/launch-readiness/main/vscode/icon.png
+            index:io.artifacthub.package.keywords=launch checklist,seo,open graph,broken links,ci
+            index:io.artifacthub.package.maintainers=[{"name":"LaunchYay","email":"hello@launchyay.com"}]
