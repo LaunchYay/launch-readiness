@@ -22,7 +22,7 @@ Open the command palette and choose **Launch Readiness: Check a home page**. Giv
 
 ## What it sends
 
-Only when you run the command, and only to the site you name: a request for the page, its share picture, its icon and up to 25 of its own links (the setting `launchReadiness.links` changes that number). Nothing goes to us or to anybody else, and nothing is kept.
+Only when you run the command: a request for the page you name, its share picture, its icon and up to 25 of its own links (the setting `launchReadiness.links` changes that number). The share picture can stand on another host, such as an image service; then that host is asked for it too, and so is any host a page or link sends on to. Nothing goes to us, and nothing is kept but the last address you typed, in your own editor.
 
 ## For the agent in your editor
 
