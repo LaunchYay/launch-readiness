@@ -58,17 +58,19 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: |
-          sudo apt-get update -q >/dev/null && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q icinga2 monitoring-plugins-basic >/dev/null
-          sudo install -m 755 check_page.py monitoring/check_launch_readiness.py /usr/lib/nagios/plugins/
           python3 - <<'P'
           import re
           t = open('monitoring/README.md').read()
-          code = re.search(r'## Icinga\n\n```\n(.*?)```', t, re.S).group(1)
+          code = re.search(r'## Icinga\n\n```\n(.*?)```', t, re.S).group(1).replace('PluginDir', '"/w/monitoring"')
           code += '\nobject Host "site" {\n  check_command = "dummy"\n  vars.launch_url = "https://launchyay.com"\n  vars.launch_links = 5\n}\n'
+          code += 'object ApiUser "try" {\n  password = "try"\n  permissions = [ "*" ]\n}\n'
           open('launch.conf', 'w').write(code)
           P
-          sudo cp launch.conf /etc/icinga2/conf.d/ && sudo icinga2 daemon -C | tail -3
-          sudo icinga2 feature enable statusdata >/dev/null && sudo systemctl restart icinga2
-          for i in $(seq 40); do sleep 5; R=$(sudo cat /var/cache/icinga2/status.dat 2>/dev/null | grep -A60 'service_description=launch readiness' | grep -E 'plugin_output=|current_state=|performance_data=' | head -4); echo "$R" | grep -q 'LAUNCH READINESS' && break; done
-          echo "$R" | cut -c1-400
+          docker run -d --name i -e ICINGA_MASTER=1 -v "$PWD:/w:ro" -v "$PWD/launch.conf:/w/launch.conf:ro" icinga/icinga2
+          docker exec -u 0 i sh -c 'command -v python3 || (apt-get update -q && apt-get install -y -q python3) >/dev/null'
+          sleep 10
+          docker exec -u 0 i sh -c 'cp /w/launch.conf /data/etc/icinga2/conf.d/launch.conf && icinga2 daemon -C | tail -2' && docker restart i
+          for i in $(seq 24); do sleep 5; R=$(docker exec i curl -sk -u try:try 'https://localhost:5665/v1/objects/services/site!launch%20readiness?attrs=state&attrs=last_check_result' || true); echo "$R" | grep -q 'LAUNCH READINESS' && break; done
+          echo "$R" | cut -c1-600
+          docker logs i 2>&1 | tail -5
           echo "$R" | grep -q 'LAUNCH READINESS OK'
