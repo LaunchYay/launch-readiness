@@ -9,8 +9,9 @@ cp "$R/monitoring/checkmk/rulesets/$N.py" "$D/rulesets/"
 cp "$R/monitoring/checkmk/server_side_calls/$N.py" "$D/server_side_calls/"
 install -m 755 "$R/monitoring/check_$N.py" "$D/libexec/check_$N"
 cp "$R/check_page.py" "$D/libexec/"
-mkp template "$N" >/dev/null
-T=$OMD_ROOT/tmp/check_mk/$N.manifest.temp
+SAID=$(mkp template "$N" 2>&1); echo "$SAID"
+T=$(echo "$SAID" | grep -oE "/[^' ]+\.manifest\.temp" | head -1)
+[ -f "$T" ] || T=$(find "$OMD_ROOT/tmp" "$OMD_ROOT/var" -name "$N*.manifest.temp" 2>/dev/null | head -1)
 python3 - "$T" "$R/monitoring/checkmk/manifest.json" <<'P'
 import ast, json, pprint, sys
 t = ast.literal_eval(open(sys.argv[1]).read())
