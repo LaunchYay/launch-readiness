@@ -1,0 +1,53 @@
+name: windows
+on:
+  workflow_dispatch:
+  push:
+    paths: ['windows/**', 'test/**', '.github/workflows/windows.yml']
+    tags-ignore: ['**']
+permissions:
+  contents: write
+jobs:
+  program:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: The same rules as check_page.py
+        run: dotnet run --project windows/test -- test
+      - run: dotnet build windows/LaunchReadiness.csproj -c Release
+      - name: It works from a command line
+        shell: pwsh
+        run: |
+          $p = Start-Process windows/bin/Release/LaunchReadiness.exe example.com -PassThru -Wait
+          "ended with $($p.ExitCode)"; if ($p.ExitCode -ne 1) { exit 1 }
+      - name: It works in its window, and a picture of that
+        shell: pwsh
+        run: |
+          Start-Process python -ArgumentList '-m','http.server','3000','-d','demo' -WindowStyle Hidden
+          Start-Sleep 3
+          $p = Start-Process windows/bin/Release/LaunchReadiness.exe '/show','localhost:3000' -PassThru
+          Start-Sleep 15
+          Add-Type -AssemblyName System.Drawing
+          Add-Type 'using System; using System.Runtime.InteropServices; public struct R { public int L, T, X, B; } public static class W { [DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int a, out R r, int n); }'
+          [W]::SetProcessDPIAware() | Out-Null
+          $p.Refresh(); $h = $p.MainWindowHandle; [W]::SetForegroundWindow($h) | Out-Null; Start-Sleep 1
+          $r = New-Object R; [W]::DwmGetWindowAttribute($h, 9, [ref]$r, 16) | Out-Null
+          "window $($p.MainWindowTitle) $($r.L) $($r.T) $($r.X) $($r.B)"
+          $b = New-Object Drawing.Bitmap ($r.X - $r.L), ($r.B - $r.T)
+          [Drawing.Graphics]::FromImage($b).CopyFromScreen($r.L, $r.T, 0, 0, $b.Size)
+          $b.Save("$pwd/window.png"); $p.Kill()
+      - uses: actions/upload-artifact@v5
+        with: { name: window, path: window.png }
+      - name: Release, when this version has none yet
+        shell: pwsh
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          $v = ([xml](Get-Content windows/LaunchReadiness.csproj)).Project.PropertyGroup.Version
+          gh release view "windows-$v" 2>$null; if ($LASTEXITCODE -eq 0) { "windows-$v is there"; exit 0 }
+          New-Item -ItemType Directory out | Out-Null
+          Copy-Item windows/bin/Release/LaunchReadiness.exe, windows/bin/Release/LaunchReadiness.exe.config, LICENSE out
+          Copy-Item windows/README.md out/readme.txt
+          Compress-Archive out/* LaunchReadiness.zip
+          Copy-Item windows/bin/Release/LaunchReadiness.exe .
+          $sum = (Get-FileHash LaunchReadiness.zip -Algorithm SHA256).Hash.ToLower()
+          gh release create "windows-$v" LaunchReadiness.zip LaunchReadiness.exe window.png --title "Launch Readiness for Windows $v" --notes "One small program, no installer: unpack and start it. Windows 10 and 11. Built on GitHub from the source in windows/. SHA-256 of the zip: $sum"
+          exit $LASTEXITCODE
