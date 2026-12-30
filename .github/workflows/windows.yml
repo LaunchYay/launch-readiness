@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     paths: ['windows/**', 'test/**', '.github/workflows/windows.yml']
-    tags-ignore: ['**']
+    branches: [main]
 permissions:
   contents: write
 jobs:
