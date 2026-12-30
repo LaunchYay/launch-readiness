@@ -1,0 +1,26 @@
+name: go
+on:
+  workflow_dispatch:
+  push:
+    paths: ['go/**', 'test/**', '.github/workflows/go.yml']
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      matrix: { os: [ubuntu-latest, windows-latest] }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run: { working-directory: go }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with: { go-version: stable, cache-dependency-path: go/go.sum }
+      - run: go vet ./... && go test ./...
+        shell: bash
+      - name: The command on a real page
+        shell: bash
+        run: |
+          go build -o out ./cmd/launch-readiness
+          set +e; ./out example.com; c=$?; echo "ended with $c"; [ $c -eq 0 ] || [ $c -eq 1 ]
