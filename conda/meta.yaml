@@ -1,0 +1,33 @@
+package:
+  name: launch-readiness
+  version: "1.1.0"
+source:
+  path: ..
+build:
+  noarch: python
+  number: 0
+  script: python -c "import os, shutil; shutil.copy('check_page.py', os.path.join(os.environ['SP_DIR'], 'launch_readiness.py'))"
+  entry_points:
+    - launch-readiness = launch_readiness:main
+requirements:
+  host:
+    - python >=3.10
+  run:
+    - python >=3.10
+test:
+  imports:
+    - launch_readiness
+  commands:
+    - launch-readiness --help
+about:
+  home: https://launchyay.com
+  doc_url: https://launchyay.com/check
+  dev_url: https://github.com/LaunchYay/launch-readiness
+  license: MIT
+  license_file: LICENSE
+  summary: Checks a home page before you launch it, the way a stranger, a chat app and a search engine get it
+  description: |
+    Reads your home page and says what to mend before you share the link: a noindex left behind, a share picture
+    that doesn't open, a robots.txt that keeps search engines out, a page that is empty without scripts, a title
+    still from a template, links that end in an error. It works on a local server too, prints JSON on request, and
+    ends with an error code so that a build can stop on it. Nothing but Python's standard library.
