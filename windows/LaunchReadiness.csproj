@@ -8,7 +8,7 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <RootNamespace>LaunchReadiness</RootNamespace>
     <AssemblyName>LaunchReadiness</AssemblyName>
-    <Version>1.0.0</Version>
+    <Version>1.0.1</Version>
     <Company>LaunchYay</Company>
     <Product>Launch Readiness</Product>
     <AssemblyTitle>Launch Readiness</AssemblyTitle>
@@ -17,7 +17,7 @@
     <ApplicationIcon>icon.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <DebugType>none</DebugType>
-    <Deterministic>true</Deterministic>
+    <Deterministic>false</Deterministic>
     <GenerateSupportedRuntime>true</GenerateSupportedRuntime>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
   </PropertyGroup>

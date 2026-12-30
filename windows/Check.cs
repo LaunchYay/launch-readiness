@@ -21,7 +21,7 @@ namespace LaunchReadiness
 
     public static class Checker
     {
-        public const string Version = "1.0.0";
+        public const string Version = "1.0.1";
         const string Agent = "Mozilla/5.0 (compatible; launch-readiness/1.1; +https://github.com/LaunchYay/launch-readiness)";
         const RegexOptions I = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
         static readonly Regex Default = new Regex(@"^(?:vite(?: app| \+ [\w+ ]+)?|create next app|react app|home(?: ?page)?|untitled(?: document)?|document|index)$", I);
