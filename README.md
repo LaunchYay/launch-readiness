@@ -8,6 +8,8 @@ On the day of a launch most people meet a product as a link: in a chat, a list, 
 
 Rather not use a terminal? The same check runs in your browser at [launchyay.com/check](https://launchyay.com/check), also without an account.
 
+On Windows there is a small program with a window: [LaunchReadiness.zip](https://github.com/LaunchYay/launch-readiness/releases/download/windows-1.0.0/LaunchReadiness.zip), no installer, see [windows](windows).
+
 ## Use
 
 ```sh
@@ -42,7 +44,7 @@ It only reads, and sends nothing but the requests for your page, its picture, it
 
 ## One set of rules
 
-`check_page.py` has the rules. The extension in `vscode/` is the same check in JavaScript. `python3 test/same.py` holds the script against what it said of some ninety made-up pages, and `node vscode/test/same.js` holds the extension against the script. Changed a rule on purpose? Change both, and write the new answers with `python3 test/same.py --write`.
+`check_page.py` has the rules. The extension in `vscode/` is the same check in JavaScript, and the program in `windows/` in C#. `python3 test/same.py` holds the script against what it said of some ninety made-up pages, and `node vscode/test/same.js` holds the extension against the script. `dotnet run --project windows/test -- test` does so for the program. Changed a rule on purpose? Change all three, and write the new answers with `python3 test/same.py --write`.
 
 ## In a coding agent
 
