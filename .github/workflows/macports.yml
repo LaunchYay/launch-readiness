@@ -28,9 +28,9 @@ jobs:
           ls /opt/local/etc/macports
       - run: cd "$HOME/ports/www/launch-readiness" && port -d lint --nitpick 2>&1 | grep -v '^DEBUG' ; port info; port deps
         if: always()
-      - run: cd "$HOME/ports/www/launch-readiness" && sudo port -v checksum 2>&1 | tail -20
+      - run: cd "$HOME/ports/www/launch-readiness" && sudo /opt/local/bin/port -v checksum 2>&1 | tail -20
         if: always()
-      - run: cd "$HOME/ports/www/launch-readiness" && sudo port -N -v install 2>&1 | tail -60; port installed | tail -40
+      - run: cd "$HOME/ports/www/launch-readiness" && sudo /opt/local/bin/port -N -v install 2>&1 | tail -60; port installed | tail -40
         if: always()
         timeout-minutes: 75
       - run: launch-readiness --help
