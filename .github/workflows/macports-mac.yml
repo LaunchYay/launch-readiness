@@ -1,0 +1,40 @@
+name: macports-mac
+on:
+  workflow_dispatch:
+  push:
+    paths: ['macports/**', '.github/workflows/macports-mac.yml']
+permissions:
+  contents: read
+jobs:
+  port:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: macos-15-intel, pkg: 15-Sequoia}
+          - {os: macos-14, pkg: 14-Sonoma}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - name: MacPorts itself
+        run: |
+          sw_vers; uname -m; xcodebuild -version || true
+          curl -fsSLO https://github.com/macports/macports-base/releases/download/v2.12.7/MacPorts-2.12.7-${{ matrix.pkg }}.pkg
+          sudo installer -pkg MacPorts-2.12.7-${{ matrix.pkg }}.pkg -target /
+          echo /opt/local/bin >> "$GITHUB_PATH"; echo /opt/local/sbin >> "$GITHUB_PATH"
+      - name: our port first, then the others
+        run: |
+          mkdir -p "$HOME/ports/www/launch-readiness"; cp macports/Portfile "$HOME/ports/www/launch-readiness/"
+          chmod a+rx "$HOME" "$HOME/ports" "$HOME/ports/www" "$HOME/ports/www/launch-readiness"
+          printf 'file://%s [nosync]\nrsync://rsync.macports.org/macports/release/tarballs/ports.tar.gz [default]\n' "$HOME/ports" | sudo tee /opt/local/etc/macports/sources.conf
+          sudo port sync; (cd "$HOME/ports" && portindex)
+      - run: port lint --nitpick launch-readiness
+      - run: port info launch-readiness
+      - run: sudo port -N -vst install launch-readiness
+      - run: port contents launch-readiness
+      - name: use it
+        run: |
+          launch-readiness --help
+          launch-readiness https://example.com || test $? = 1
+          launch-readiness https://launchyay.com --json | head -c 600
