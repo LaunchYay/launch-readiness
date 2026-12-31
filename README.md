@@ -8,7 +8,7 @@ On the day of a launch most people meet a product as a link: in a chat, a list, 
 
 Rather not use a terminal? The same check runs in your browser at [launchyay.com/check](https://launchyay.com/check), also without an account.
 
-On Windows there is a small program with a window: [LaunchReadiness.zip](https://github.com/LaunchYay/launch-readiness/releases/download/windows-1.0.1/LaunchReadiness.zip), no installer, see [windows](windows).
+On Windows there is a small program with a window: [LaunchReadiness.zip](https://github.com/LaunchYay/launch-readiness/releases/download/windows-1.0.1/LaunchReadiness.zip), no installer, see [windows](https://github.com/LaunchYay/launch-readiness/tree/main/windows).
 
 ## Use
 
@@ -19,9 +19,9 @@ python3 check_page.py https://example.com
 
 It works on a local server too, such as `http://localhost:3000`, before anything is published.
 
-With conda: `conda install launchyay::launch-readiness`, then `launch-readiness https://example.com`. In Go, as a package and a command: [go](go).
+Installed with `pipx install launch-readiness`, or with conda by `conda install launchyay::launch-readiness`, it is one command: `launch-readiness https://example.com`. In Go, as a package and a command: [go](https://github.com/LaunchYay/launch-readiness/tree/main/go).
 
-![The check on a page that isn't ready: seven things to mend, six to look at](demo/check.png)
+![The check on a page that isn't ready: seven things to mend, six to look at](https://raw.githubusercontent.com/LaunchYay/launch-readiness/main/demo/check.png)
 
 `MEND` hurts a launch, `LOOK` needs your judgment, `OK` is fine. `COULDN'T READ` says nothing about the page: a site can turn programs away and still open for people.
 
