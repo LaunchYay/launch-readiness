@@ -29,6 +29,10 @@ jobs:
           code=0; launch-readiness http://localhost:8123 | tee out.txt || code=$?
           grep -q MEND out.txt
           launch-readiness http://localhost:8123 --json | python3 -m json.tool > /dev/null
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snap-${{ matrix.os }}
+          path: ${{ steps.build.outputs.snap }}
       - if: inputs.store
         uses: snapcore/action-publish@v1
         env:
