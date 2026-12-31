@@ -1,0 +1,39 @@
+name: launch-readiness
+adopt-info: launch-readiness
+title: Launch readiness
+summary: Looks at your home page before a launch
+description: |
+  Looks at your home page the way a stranger, a chat app and a search engine
+  get it, and names what to mend: the title and description, the share picture,
+  robots.txt and noindex, how much text there is without scripts, links that
+  answer with an error, words left from a template.
+
+      launch-readiness https://example.com
+      launch-readiness http://localhost:3000 --json
+
+  It only reads your own page and what belongs to it. No account, no key.
+  The same check in a browser: https://launchyay.com/check
+website: https://launchyay.com/check
+source-code: https://github.com/LaunchYay/launch-readiness
+issues: https://github.com/LaunchYay/launch-readiness/issues
+license: MIT
+icon: snap/icon.png
+base: core24
+grade: stable
+confinement: strict
+platforms:
+  amd64:
+  arm64:
+
+apps:
+  launch-readiness:
+    command: bin/launch-readiness
+    plugs: [network]
+
+parts:
+  launch-readiness:
+    plugin: python
+    source: .
+    override-pull: |
+      craftctl default
+      craftctl set version="$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)"
